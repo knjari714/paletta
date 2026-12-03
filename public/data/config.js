@@ -12,8 +12,8 @@ window.APP_CONFIG = {
   appReading: "パレッタ",
   tagline: "数学の学び方を、自分の色に。",
   subTagline: "自分の勉強を振り返り、いろいろな方法を試しながら、自分に合った学び方を見つけるアプリです。",
-  version: "v0.5.2 β",
-  versionLabel: "Paletta v0.5.2 β",
+  version: "v0.6.0 β",
+  versionLabel: "Paletta v0.6.0 β",
   operator: "新井健使",          // 利用規約・プライバシーポリシーの運営者表記
   operatorEn: "Kenji ARAI",     // 画面下部の表記（Produced & Operated by …）
 
@@ -47,6 +47,18 @@ window.APP_CONFIG = {
     resultLead: "今の状況で試せそうな工夫です。上から順におすすめですが、どれを選んでも大丈夫です。",
     sceneLabel: "どんな場面で試す？（任意）",
     scenePlaceholder: "例：今日の数学の宿題で／部活動が休みの日に"
+  },
+
+  // Focus Shift（ライブラリの見出し・記録画面などで使います。入口はライブラリ）
+  focusShift: {
+    label: "Focus Shift",
+    headline: "これまでの学びを、新しい課題や目標につなげる。",
+    desc: "普段の授業や問題集で学んだことを、模試や初めて見る問題など、さまざまな場面で活かしてみよう。",
+    sceneLabel: "どんな場面で試す？（任意）",
+    scenePlaceholder: "例：次の模試の振り返りで／数学の問題集で",
+    rethinkLabel: "見方を変えるなら",
+    goText: "いつもの授業や問題集、模試の振り返りなどで試してみてください。",
+    reflectHint: "考えるヒント"
   },
 
   // 取り組み方（cards.js の mode）。一人でできるカードには表示しません。

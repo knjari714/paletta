@@ -31,6 +31,8 @@
     .branch .k { flex:none; width: 6.5em; color: var(--muted); font-size: 12px; padding-top: 2px; }
     .chip { display:inline-block; font-size:12px; padding:1px 8px; margin:0 4px 4px 0; border-radius:6px; background:var(--soft); color:var(--accent); }
     .chip.bad { background:var(--badsoft); color:var(--bad); }
+    .chip.cat-focus { background:#E3F3F4; color:#0F7480; }
+    @media (prefers-color-scheme: dark) { .chip.cat-focus { background:#1B2E30; color:#6CCFD6; } }
     .chip.cat-start { background:#F0EBF3; color:#665574; } .branch.start { border-left-color:#665574; }
     @media (prefers-color-scheme: dark) { .chip.cat-start { background:#2F2836; color:#C9B6DA; } }
     .chip.cat-study { background:#E9F1FF; color:#315EA8; } .chip.cat-math { background:#E7F4EA; color:#287848; } .chip.cat-others { background:#FFF0E1; color:#A35A1C; }
@@ -94,11 +96,13 @@
   const required = ["id", "type", "title", "catch", "when", "what", "steps", "burden", "burdenNote", "check"];
   const requiredStart = ["id", "type", "title", "catch", "when", "tryFirst", "easyStart", "rethink", "reflectQ"];
   const isStartCard = c => c && c.type === "start";
+  const isFocusCard = c => c && c.type === "focus";      // Focus Shift（ライブラリのみ。分岐では使わない）
+  const isLightCard = c => isStartCard(c) || isFocusCard(c);
   C.forEach((c, i) => {
     if (seen.has(c.id)) errors.push(`cards.js：id「${c.id}」が重複しています。`);
     seen.add(c.id);
-    if (isStartCard(c)) {   // Small Start カード
-      requiredStart.forEach(k => { if (c[k] == null || c[k] === "" || (Array.isArray(c[k]) && !c[k].length)) errors.push(`cards.js：Small Start「${c.id || (i + 1) + "枚目"}」に ${k} がありません。`); });
+    if (isLightCard(c)) {   // Small Start・Focus Shift カード
+      requiredStart.forEach(k => { if (c[k] == null || c[k] === "" || (Array.isArray(c[k]) && !c[k].length)) errors.push(`cards.js：${isFocusCard(c) ? "Focus Shift" : "Small Start"}「${c.id || (i + 1) + "枚目"}」に ${k} がありません。`); });
       (c.videos || []).forEach(v => { if (!videoIds.has(v)) errors.push(`cards.js：「${c.id}」の動画「${v}」が videos.js にありません。`); });
       return;
     }
@@ -143,7 +147,7 @@
       if (new Set(ids).size !== ids.length) warns.push(`navi.js：結果「${rid}」で同じカードが重複しています。`);
       ids.forEach(id => {
         if (!cardIds.has(id)) errors.push(`navi.js：結果「${rid}」のカード「${id}」が cards.js にありません。`);
-        else { used[id]++; if (!isStartCard(cardById(id))) warns.push(`navi.js：Small Start の結果「${rid}」に Small Change のカード「${id}」があります。`); }
+        else { used[id]++; if (!isStartCard(cardById(id))) warns.push(`navi.js：Small Start の結果「${rid}」に Small Start 以外のカード「${id}」があります。`); }
       });
       return;
     }
@@ -154,7 +158,7 @@
     if (new Set(ids).size !== ids.length) warns.push(`navi.js：結果「${rid}」で同じカードが重複しています。`);
     ids.forEach(id => {
       if (!cardIds.has(id)) errors.push(`navi.js：結果「${rid}」のカード「${id}」が cards.js にありません。`);
-      else { used[id]++; if (isStartCard(cardById(id))) warns.push(`navi.js：Small Change の結果「${rid}」に Small Start のカード「${id}」があります。`); if (cardById(id).mode === "withOthers") warns.push(`navi.js：結果「${rid}」の候補に「誰かと取り組む」カード「${id}」があります（others に書くことを想定）。`); }
+      else { used[id]++; if (isLightCard(cardById(id))) warns.push(`navi.js：Small Change の結果「${rid}」に Small Change 以外のカード「${id}」があります。`); if (cardById(id).mode === "withOthers") warns.push(`navi.js：結果「${rid}」の候補に「誰かと取り組む」カード「${id}」があります（others に書くことを想定）。`); }
     });
     (r.others || []).forEach(id => {
       if (!cardIds.has(id)) errors.push(`navi.js：結果「${rid}」の others「${id}」が cards.js にありません。`);
@@ -227,10 +231,10 @@
   }
 
   // カードの使われ方
-  const counts = Object.keys(CATS).map(k => `${esc(CATS[k].label)} ${C.filter(c => !isStartCard(c) && c.category === k).length}枚`).join("／") + `／Small Start ${C.filter(isStartCard).length}枚`;
+  const counts = Object.keys(CATS).map(k => `${esc(CATS[k].label)} ${C.filter(c => !isLightCard(c) && c.category === k).length}枚`).join("／") + `／Small Start ${C.filter(isStartCard).length}枚／Focus Shift ${C.filter(isFocusCard).length}枚`;
   html += `<h2>カードの一覧と使われ方</h2><p class="muted">${counts}。「候補」は候補の3枚に入る分岐の数、「誰かと」は「誰かと取り組む方法も見る」に出る分岐の数です。研究タグは生徒の画面には表示されません。</p>
     <div style="overflow-x:auto"><table><thead><tr><th>カード</th><th>種類</th><th>取り組み方</th><th>負担</th><th>ここまででもOK／余裕があれば</th><th>候補</th><th>誰かと</th><th>動画</th><th>研究タグ</th></tr></thead><tbody>${
-      C.map(c => `<tr><td>${esc(c.title)}<br><code>${esc(c.id)}</code></td><td>${isStartCard(c) ? `<span class="chip cat-start">Small Start</span>` : `<span class="chip cat-${esc(c.category || "")}">${esc(CATS[c.category] ? CATS[c.category].label : "（なし）")}</span>`}</td><td>${esc(MODES[c.mode] || "")}</td><td class="n">${c.burden || "－"}</td><td>${c.easyStart ? "○" : "－"}／${c.extension ? "○" : "－"}</td><td class="n">${used[c.id] || (usedOthers[c.id] ? 0 : `<span style="color:var(--warn)">0</span>`)}</td><td class="n">${usedOthers[c.id] || ""}</td><td>${(c.videos || []).map(v => esc(v)).join(", ")}</td><td>${(c.researchTags || []).map(t => `<code>${esc(t)}</code>`).join(" ")}</td></tr>`).join("")
+      C.map(c => `<tr><td>${esc(c.title)}<br><code>${esc(c.id)}</code></td><td>${isStartCard(c) ? `<span class="chip cat-start">Small Start</span>` : isFocusCard(c) ? `<span class="chip cat-focus">Focus Shift</span>` : `<span class="chip cat-${esc(c.category || "")}">${esc(CATS[c.category] ? CATS[c.category].label : "（なし）")}</span>`}</td><td>${esc(MODES[c.mode] || "")}</td><td class="n">${c.burden || "－"}</td><td>${c.easyStart ? "○" : "－"}／${c.extension ? "○" : "－"}</td><td class="n">${isFocusCard(c) ? "－" : (used[c.id] || (usedOthers[c.id] ? 0 : `<span style="color:var(--warn)">0</span>`))}</td><td class="n">${usedOthers[c.id] || ""}</td><td>${(c.videos || []).map(v => esc(v)).join(", ")}</td><td>${(c.researchTags || []).map(t => `<code>${esc(t)}</code>`).join(" ")}</td></tr>`).join("")
     }</tbody></table></div>`;
 
   // テキスト書き出し（ChatGPT などに貼る用）
@@ -259,7 +263,7 @@
   const plain = t => String(t || "").replace(/\*\*/g, "");
   const richText = items => (items || []).map(it => typeof it === "string" ? `    ${plain(it)}` : it.ol ? it.ol.map((x, n) => `    ${n + 1}. ${plain(x)}`).join("\n") : it.ul ? it.ul.map(x => `    ・${plain(x)}`).join("\n") : "").join("\n");
   Object.keys(CATS).concat([""]).forEach(k => {
-    const list = C.filter(c => !isStartCard(c) && (k ? c.category === k : !CATS[c.category]));
+    const list = C.filter(c => !isLightCard(c) && (k ? c.category === k : !CATS[c.category]));
     if (!list.length) return;
     cardText += `\n＝＝＝ ${k ? CATS[k].label + "（" + CATS[k].en + "）" : "種類なし"} ＝＝＝\n`;
     list.forEach(c => {
@@ -279,6 +283,14 @@
       cardText += `\n【${c.title}】(${c.id})\n  一言説明：${plain(c.catch)}\n  こんなときに：${plain(c.when)}\n  まず試してみよう：\n${richText(c.tryFirst)}\n`
         + `  ここまででもOK：${plain(c.easyStart)}\n  仕組みを見直すなら：\n${richText(c.rethink)}\n  振り返りの問い：${plain(c.reflectQ)}\n`
         + (c.consult ? `  自分だけでは難しいときは：${plain(c.consult)}\n` : "");
+    });
+  }
+  const fl = C.filter(isFocusCard);
+  if (fl.length) {
+    cardText += `\n＝＝＝ Focus Shift ＝＝＝\n`;
+    fl.forEach(c => {
+      cardText += `\n【${c.title}】(${c.id})\n  一言説明：${plain(c.catch)}\n  こんなときに：${plain(c.when)}\n  まず試してみよう：\n${richText(c.tryFirst)}\n`
+        + `  ここまででもOK：${plain(c.easyStart)}\n  見方を変えるなら：\n${richText(c.rethink)}\n  振り返りの問い：${plain(c.reflectQ)}\n`;
     });
   }
   html += `<h2>カードの全文を書き出す</h2><p class="muted">カードの文面を、検討用にコピーできます。</p>

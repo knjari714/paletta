@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 data=json.loads(subprocess.check_output(["node","-e","global.window={};['config','videos','cards','navi','reflect'].forEach(f=>require(process.argv[1]+'/public/data/'+f+'.js'));console.log(JSON.stringify({N:window.NAVI,C:window.CARDS,CFG:window.APP_CONFIG,V:window.VIDEOS}))",ROOT]))
 N,C_ALL,CFG,V=data["N"],data["C"],data["CFG"],data["V"]; byId={c["id"]:c for c in C_ALL}
 # v0.5〜：Small Start カード（type: start）は別のテスト（test_smallstart.py）で確認する。ここでは Small Change の21枚を対象にする
-C=[c for c in C_ALL if c.get("type")!="start"]
+C=[c for c in C_ALL if c.get("type") not in ("start","focus")]   # Small Change の21枚（Small Start・Focus Shift は別のテスト）
 res=[]; errs=[]
 def check(cond_no,name,ok):
     res.append((cond_no,name,bool(ok)))
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     W=lambda ms=250: pg.wait_for_timeout(ms)
     # ---------- library ----------
     pg.goto(URL+"#/library"); W()
-    check(2,"library 'すべて' shows 27 (21 Small Change + 6 Small Start)", pg.locator(".card-item").count()==27)
+    check(2,"library 'すべて' shows 30 (21 Small Change + 6 Small Start + 3 Focus Shift)", pg.locator(".card-item").count()==30)
     pg.click("button.kind-chip[data-v=change]"); W()
     titles=pg.locator(".card-item h3").all_inner_texts()
     check(2,"library shows 21 cards", len(titles)==21 and set(titles)=={c["title"] for c in C})

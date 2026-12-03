@@ -1,5 +1,5 @@
 /* =========================================================
-   Paletta（パレッタ） v0.5.2 β — アプリ本体
+   Paletta（パレッタ） v0.6.0 β — アプリ本体
    ※ 保存キー（manabikata-*）は、過去の記録を引き継ぐため旧名のまま使っています。変更しないでください。
    内容（問い・カード・動画）は data/ フォルダのファイルにあります。
    記録は、使っている人の端末のブラウザ内（localStorage）にだけ保存されます。
@@ -93,6 +93,7 @@
     sigma:   '<path d="M17 7V5H7l5.5 7L7 19h10v-2"/>',
     people:  '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M16 14.1a4.6 4.6 0 0 1 4.5 5.4"/>',
     person:  '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0"/>',
+    focus:   '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     sprout:  '<path d="M12 20v-7.5"/><path d="M12 12.5C12 9 9.7 6.5 5.5 6.5c0 3.5 2.3 6 6.5 6Z"/><path d="M12 14.5c0-3 2-5 5.5-5 0 3-2 5-5.5 5Z"/>',
     rise:    '<path d="m4 16.5 5-5 3.5 3.5L20 7.5"/><path d="M14.5 7.5H20V13"/>',
     cycle:   '<path d="M19.5 12a7.5 7.5 0 0 1-12.9 5.2"/><path d="M4.5 12a7.5 7.5 0 0 1 12.9-5.2"/><path d="M17.6 3.6v3.6H14"/><path d="M6.4 20.4v-3.6H10"/>',
@@ -109,11 +110,19 @@
   const CAT_ICON = { study: "brain", math: "sigma", others: "people" };
   /* Small Start（type: "start"）は3色の分類に入れず、独自の色（プラム）と芽のアイコンで示す */
   const isStartCard = card => !!(card && card.type === "start");
+  /* Focus Shift（type: "focus"）も3色の分類に入れず、独自の色（ティール）と焦点のアイコンで示す */
+  const isFocusCard = card => !!(card && card.type === "focus");
+  /* Small Start・Focus Shift は、同じ本文構成・記録・振り返り（軽い2問）を使う */
+  const isLightCard = card => isStartCard(card) || isFocusCard(card);
   const SS = CFG.smallStart || { label: "Small Start" };
-  const catKey = card => (card && !isStartCard(card) && CFG.categories && CFG.categories[card.category]) ? card.category : "";
-  const catClass = card => isStartCard(card) ? "cat-start" : (catKey(card) ? `cat-${catKey(card)}` : "cat-none");
+  const FS = CFG.focusShift || { label: "Focus Shift" };
+  const seriesOf = card => isFocusCard(card) ? FS : SS;
+  const seriesIcon = card => isFocusCard(card) ? "focus" : "sprout";
+  const catKey = card => (card && !isLightCard(card) && CFG.categories && CFG.categories[card.category]) ? card.category : "";
+  const catClass = card => isStartCard(card) ? "cat-start" : isFocusCard(card) ? "cat-focus" : (catKey(card) ? `cat-${catKey(card)}` : "cat-none");
   function catBadge(card) {
     if (isStartCard(card)) return `<span class="cat-badge">${ic("sprout")}<span>${esc(SS.label)}</span></span>`;
+    if (isFocusCard(card)) return `<span class="cat-badge">${ic("focus")}<span>${esc(FS.label)}</span></span>`;
     const k = catKey(card);
     if (!k) return "";
     return `<span class="cat-badge">${ic(CAT_ICON[k])}<span>${esc(CFG.categories[k].label)}</span></span>`;
@@ -158,7 +167,7 @@
     for (let i = 1; i <= 3; i++) dots += i <= n ? "●" : '<span class="off">●</span>';
     return `<span class="tag">負担 <span class="burden" aria-hidden="true">${dots}</span> ${label}</span>`;
   }
-  const typeLabel = t => (t === "start" ? "Small Start" : "Small Change");
+  const typeLabel = t => (t === "start" ? "Small Start" : t === "focus" ? "Focus Shift" : "Small Change");
 
   let toastTimer;
   function toast(msg) {
@@ -288,7 +297,7 @@
     if (plan) {
       const card = cardById(plan.cardId);
       const lastAt = plan.reflections.length ? plan.reflections[plan.reflections.length - 1].at : plan.startedAt;
-      const where = isStartCard(card) ? (plan.scene || "") : [plan.subject, plan.material].filter(Boolean).join("・");
+      const where = isLightCard(card) ? (plan.scene || "") : [plan.subject, plan.material].filter(Boolean).join("・");
       planHtml = `
         <div class="panel active-plan ${catClass(card)}">
           <div class="label">前回選んだ方法</div>
@@ -326,7 +335,7 @@
         </a>
         <a href="#/library">
           <span class="mi">${ic("cards")}</span>
-          <span><b>ライブラリ</b><span class="d">Small Change（学び方の工夫・数学の考え方・人の力を借りる方法）と、Small Start の工夫の一覧です。</span></span>
+          <span><b>ライブラリ</b><span class="d">Small Change・Small Start・Focus Shift の工夫の一覧です。</span></span>
           ${ic("chevron", "go")}
         </a>
         <a href="#/note">
@@ -626,7 +635,7 @@
           <button class="btn sub quiet" data-act="card-return">ほかの方法も見てみる</button>
           <p class="notice rechoose-note">自分に合いそうな方法を、選び直してもOK。</p>
         </div>`;
-    if (isStartCard(card)) {
+    if (isLightCard(card)) {
       render(`
       <article class="detail ${catClass(card)}">
         <div class="detail-head">
@@ -645,7 +654,7 @@
               <p>${fmt(card.easyStart)}</p>
             </div>` : ""}
           <dl>
-            ${card.rethink ? `<dt>仕組みを見直すなら</dt><dd class="rich">${richHtml(card.rethink)}</dd>` : ""}
+            ${card.rethink ? `<dt>${esc(seriesOf(card).rethinkLabel || "仕組みを見直すなら")}</dt><dd class="rich">${richHtml(card.rethink)}</dd>` : ""}
             ${card.reflectQ ? `<dt>振り返りの問い</dt><dd>${fmt(card.reflectQ)}</dd>` : ""}
           </dl>
           ${card.consult ? `
@@ -717,12 +726,13 @@
     if (!card) { render(`<p class="empty">この方法は見つかりませんでした。</p>`); return; }
     const prev = activePlan();
     const prevNote = prev ? `<p class="notice" style="margin-top:22px">いま試している「${esc((cardById(prev.cardId) || prev).title)}」は、ここで区切りになります。これまでの記録はノートに残ります。</p>` : "";
-    if (isStartCard(card)) {
+    if (isLightCard(card)) {
+      const SR = seriesOf(card);
       render(`
       <h2 class="q-title">「${esc(card.title)}」を試します</h2>
       <p class="q-hint">書かなくても記録できます。</p>
-      <label class="section-label" for="plan-scene" style="display:block;margin-top:8px">${esc(SS.sceneLabel || "")}</label>
-      <input type="text" id="plan-scene" maxlength="80" value="${esc(planDraft.scene || "")}" placeholder="${esc(SS.scenePlaceholder || "")}">
+      <label class="section-label" for="plan-scene" style="display:block;margin-top:8px">${esc(SR.sceneLabel || "")}</label>
+      <input type="text" id="plan-scene" maxlength="80" value="${esc(planDraft.scene || "")}" placeholder="${esc(SR.scenePlaceholder || "")}">
       ${prevNote}
       <div class="btn-stack">
         <button class="btn" data-act="start-plan" data-id="${esc(card.id)}">決めた</button>
@@ -772,7 +782,7 @@
       status: "active",
       reflections: []
     };
-    if (isStartCard(card)) plan.scene = (planDraft.scene || "").trim();   // Small Start：試す場面（任意）
+    if (isLightCard(card)) plan.scene = (planDraft.scene || "").trim();   // Small Start・Focus Shift：試す場面（任意）
     store.plans.push(plan);
     store.activePlanId = plan.id;
     save();
@@ -791,12 +801,12 @@
     setTop({ title: "" });
     if (!plan) return go("#/home");
     const card = cardById(plan.cardId) || plan;
-    if (isStartCard(card)) {
+    if (isLightCard(card)) {
       render(`
       <div class="big-msg">
-        <div class="mark">${ic("sprout")}</div>
+        <div class="mark">${ic(seriesIcon(card))}</div>
         <h1>では、試してみよう。</h1>
-        <p>いつもの授業や宿題、毎日の生活の中で試してみてください。</p>
+        <p>${isFocusCard(card) ? esc(FS.goText || "") : "いつもの授業や宿題、毎日の生活の中で試してみてください。"}</p>
       </div>
       <div class="panel ${catClass(card)} go-card" style="margin-top:20px">
         ${catBadge(card)}
@@ -888,7 +898,7 @@
     if (!plan) return go("#/home");
     if (!draft) startDraft();
     const card = cardById(plan.cardId) || plan;
-    if (isStartCard(card) || plan.type === "start") return viewStartReflect(card);
+    if (isLightCard(card) || plan.type === "start" || plan.type === "focus") return viewStartReflect(card);
     const tried = draft.done === "done" || draft.done === "partly";
     const notTried = draft.done === "notyet";
 
@@ -958,7 +968,7 @@
       <div class="panel ${catClass(card)}" style="margin-top:4px">
         <div class="small muted">振り返る方法</div>
         <b>${esc(card.title)}</b>
-        ${card.reflectQ ? `<div class="small muted" style="margin-top:6px">振り返りの問い：${fmt(card.reflectQ)}</div>` : ""}
+        ${card.reflectQ && !isFocusCard(card) ? `<div class="small muted" style="margin-top:6px">振り返りの問い：${fmt(card.reflectQ)}</div>` : ""}
       </div>
 
       <h2 class="q-title" style="margin-top:24px">${esc(RS.tried.text)}</h2>
@@ -968,6 +978,7 @@
       <div class="choices">${choiceGroup("fit", RS.fit)}</div>
 
       <h2 class="q-title" style="margin-top:28px;font-size:17px">${esc(RS.note.text)}<span class="small muted">（任意）</span></h2>
+      ${isFocusCard(card) && card.reflectQ ? `<p class="reflect-hint">${esc(FS.reflectHint || "考えるヒント")}：${fmt(card.reflectQ)}</p>` : ""}
       <textarea id="r-note" rows="3" placeholder="${esc(RS.note.placeholder)}">${esc(draft.note)}</textarea>
     `;
     const ready = draft.done && draft.fit;
@@ -985,7 +996,8 @@
   function saveStartReflection(plan) {
     const noteEl = document.getElementById("r-note");
     if (noteEl) draft.note = noteEl.value.trim();
-    const r = { at: new Date().toISOString(), kind: "start", done: draft.done, fit: draft.fit, note: draft.note, next: null };
+    const isFocus = plan.type === "focus" || isFocusCard(cardById(plan.cardId));
+    const r = { at: new Date().toISOString(), kind: isFocus ? "focus" : "start", done: draft.done, fit: draft.fit, note: draft.note, next: null };
     plan.reflections.push(r);
     save();
     requestPersist();
@@ -1000,7 +1012,7 @@
     const plan = store.plans.find(p => p.id === planId);
     if (!plan) return go("#/home");
     const last = plan.reflections[plan.reflections.length - 1];
-    if (last && last.kind === "start") last.next = v;
+    if (last && (last.kind === "start" || last.kind === "focus")) last.next = v;
     if (v === "other" || v === "pause") {
       if (plan.status === "active") { plan.status = "closed"; plan.closedReason = v; plan.closedAt = new Date().toISOString(); }
       if (store.activePlanId === plan.id) store.activePlanId = null;
@@ -1008,8 +1020,10 @@
     save();
     if (v === "continue") { toast("同じ方法を、もう一度試してみましょう"); go("#/home"); return; }
     if (v === "pause") { go("#/note"); return; }
-    // 別の方法を見る：前回の推薦（あれば）→ なければライブラリの Small Start
-    if (plan.resultId && NAVI.results[plan.resultId]) { navi = restoredNavi(plan); saveNavi(); go("#/navi"); }
+    // 別の方法を見る：Focus Shift はライブラリの Focus Shift へ。
+    // Small Start は前回の推薦（あれば）→ なければライブラリの Small Start
+    if (plan.type === "focus" || isFocusCard(cardById(plan.cardId))) { libKind = "focus"; libFilter = "all"; go("#/library"); }
+    else if (plan.resultId && NAVI.results[plan.resultId]) { navi = restoredNavi(plan); saveNavi(); go("#/navi"); }
     else { libKind = "start"; libFilter = "all"; go("#/library"); }
   }
 
@@ -1017,7 +1031,7 @@
     const plan = activePlan();
     if (!plan || !draft) return;
     const pc = cardById(plan.cardId);
-    if (isStartCard(pc) || plan.type === "start") return saveStartReflection(plan);
+    if (isLightCard(pc) || plan.type === "start" || plan.type === "focus") return saveStartReflection(plan);
     const noteEl = document.getElementById("r-note");
     const adjEl = document.getElementById("r-adjust");
     if (noteEl) draft.note = noteEl.value.trim();
@@ -1099,22 +1113,23 @@
      ライブラリ
      --------------------------------------------------------- */
   let libFilter = "all";   // Small Change の3色の絞り込み（all / study / math / others）
-  let libKind = "all";     // すべて / Small Change / Small Start（all / change / start）
+  let libKind = "all";     // すべて / Small Change / Small Start / Focus Shift（all / change / start / focus）
   function viewLibrary() {
     setTab("library");
     setTop({ title: "ライブラリ", home: false });
     const cats = Object.keys(CFG.categories || {});
     if (libFilter !== "all" && !cats.includes(libFilter) && libFilter !== "none") libFilter = "all";
-    if (!["all", "change", "start"].includes(libKind)) libKind = "all";
-    const changeCards = CARDS.filter(c => !isStartCard(c));
+    if (!["all", "change", "start", "focus"].includes(libKind)) libKind = "all";
+    const changeCards = CARDS.filter(c => !isLightCard(c));
     const startCards = CARDS.filter(isStartCard);
+    const focusCards = CARDS.filter(isFocusCard);
     const groups = cats.map(k => ({ key: k, cards: changeCards.filter(c => catKey(c) === k) }));
     const uncategorized = changeCards.filter(c => !catKey(c));
     if (uncategorized.length) groups.push({ key: "none", cards: uncategorized });
 
     const kindChip = (v, label, n, icon) =>
-      `<button class="chip kind-chip ${v === "start" ? "cat-start" : ""} ${libKind === v ? "on" : ""}" data-act="lib-kind" data-v="${v}">${icon ? ic(icon) : ""}${esc(label)} <span class="n">${n}</span></button>`;
-    const kindChips = kindChip("all", "すべて", CARDS.length) + kindChip("change", "Small Change", changeCards.length) + kindChip("start", SS.label, startCards.length, "sprout");
+      `<button class="chip kind-chip ${v === "start" ? "cat-start" : v === "focus" ? "cat-focus" : ""} ${libKind === v ? "on" : ""}" data-act="lib-kind" data-v="${v}">${icon ? ic(icon) : ""}${esc(label)} <span class="n">${n}</span></button>`;
+    const kindChips = kindChip("all", "すべて", CARDS.length) + kindChip("change", "Small Change", changeCards.length) + kindChip("start", SS.label, startCards.length, "sprout") + kindChip("focus", FS.label, focusCards.length, "focus");
 
     const chips = []
       .concat(groups.map(g => {
@@ -1122,7 +1137,7 @@
         return `<button class="chip cat-chip cat-${g.key} ${libFilter === g.key ? "on" : ""}" data-act="lib-filter" data-v="${g.key}">${g.key !== "none" ? ic(CAT_ICON[g.key]) : ""}${esc(label)} <span class="n">${g.cards.length}</span></button>`;
       })).join("");
 
-    const shown = libKind === "start" ? [] : groups.filter(g => g.cards.length && (libFilter === "all" || libFilter === g.key));
+    const shown = (libKind === "start" || libKind === "focus") ? [] : groups.filter(g => g.cards.length && (libFilter === "all" || libFilter === g.key));
     const showStart = startCards.length && (libKind === "start" || (libKind === "all" && libFilter === "all"));
     const startGroup = showStart ? `
         <section class="cat-group">
@@ -1131,6 +1146,15 @@
             <div><b>${esc(SS.label)}</b>${SS.desc ? `<span class="desc">${esc(SS.desc)}</span>` : ""}</div>
           </div>
           ${startCards.map(card => cardItemHtml(card, null, "library")).join("")}
+        </section>` : "";
+    const showFocus = focusCards.length && (libKind === "focus" || (libKind === "all" && libFilter === "all"));
+    const focusGroup = showFocus ? `
+        <section class="cat-group">
+          <div class="cat-head cat-focus">
+            <span class="cat-icon">${ic("focus")}</span>
+            <div><b>${esc(FS.label)}</b>${FS.headline ? `<span class="headline">${esc(FS.headline)}</span>` : ""}${FS.desc ? `<span class="desc">${esc(FS.desc)}</span>` : ""}</div>
+          </div>
+          ${focusCards.map(card => cardItemHtml(card, null, "library")).join("")}
         </section>` : "";
     const body = shown.map(g => {
       const c = CFG.categories[g.key];
@@ -1147,12 +1171,14 @@
     const both = libKind === "all" && libFilter === "all";
     render(`
       <p class="q-hint" style="margin-top:4px">数学の勉強の仕方にも、いろいろな方法があります。今の勉強に足せそうなものを開いてみてください。</p>
-      <div class="chips lib-kind" role="group" aria-label="Small Change と Small Start の切り替え">${kindChips}</div>
-      ${libKind === "start" ? "" : `<div class="chips lib-filter" role="group" aria-label="Small Change の種類で絞り込む">${chips}</div>`}
+      <div class="chips lib-kind" role="group" aria-label="Small Change・Small Start・Focus Shift の切り替え">${kindChips}</div>
+      ${(libKind === "start" || libKind === "focus") ? "" : `<div class="chips lib-filter" role="group" aria-label="Small Change の種類で絞り込む">${chips}</div>`}
       ${both && shown.length ? `<div class="section-label lib-sec">Small Change</div>` : ""}
       ${body}
       ${both && startGroup ? `<div class="section-label lib-sec">${esc(SS.label)}</div>` : ""}
       ${startGroup}
+      ${both && focusGroup ? `<div class="section-label lib-sec">${esc(FS.label)}</div>` : ""}
+      ${focusGroup}
     `);
   }
 
@@ -1187,7 +1213,7 @@
       const isActive = p.status === "active" && store.activePlanId === p.id;
       const closedText = { switched: "別の方法へ", other: "別の方法へ", pause: "区切り" }[p.closedReason] || "区切り";
       const RS = REFLECT.start;
-      const refl = p.reflections.map(r => (r.kind === "start") ? `
+      const refl = p.reflections.map(r => (r.kind === "start" || r.kind === "focus") ? `
         <div class="refl">
           <div class="when">${esc(fmtDate(r.at))}の振り返り</div>
           <ul>
@@ -1214,7 +1240,7 @@
       return `
         <details class="entry" data-id="${esc(p.id)}" ${isActive ? "open" : ""}>
           <summary>
-            <span class="status ${isActive ? "active" : "closed"}">${isActive ? "試している" : esc(closedText)}</span>${(catKey(cardById(p.cardId)) || isStartCard(cardById(p.cardId))) ? `<span class="${catClass(cardById(p.cardId))} note-cat">${catBadge(cardById(p.cardId))}</span>` : ""}<h3>${esc(card.title)}</h3>
+            <span class="status ${isActive ? "active" : "closed"}">${isActive ? "試している" : esc(closedText)}</span>${(catKey(cardById(p.cardId)) || isLightCard(cardById(p.cardId))) ? `<span class="${catClass(cardById(p.cardId))} note-cat">${catBadge(cardById(p.cardId))}</span>` : ""}<h3>${esc(card.title)}</h3>
             <div class="meta">${esc(fmtDate(p.startedAt))}に選択${p.subject ? `・${esc(p.subject)}` : ""}${p.material ? `・${esc(p.material)}` : ""}${p.scene ? `・${esc(p.scene)}` : ""}　振り返り ${p.reflections.length}回</div>
           </summary>
           <div class="body">
@@ -1397,7 +1423,7 @@
       }
       case "lib-open": { // href で #/library へ
         const v = el.dataset.v || "all";
-        if (v === "start") { libKind = "start"; libFilter = "all"; }
+        if (v === "start" || v === "focus") { libKind = v; libFilter = "all"; }
         else if (v === "all") { libKind = "all"; libFilter = "all"; }
         else { libKind = "change"; libFilter = v; }
         break;

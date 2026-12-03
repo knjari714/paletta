@@ -42,3 +42,17 @@ page errors: []
   sc       4/4
   layout   2/2
 119/119 passed
+== Focus Shift ==
+page errors: []
+  data     2/2
+  cards    14/14
+  library  27/27
+  nav      1/1
+  record   5/5
+  reflect  7/7
+  note     1/1
+  export   1/1
+  import   2/2
+  regress  8/8
+  dark     1/1
+69/69 passed

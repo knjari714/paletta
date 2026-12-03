@@ -1,4 +1,4 @@
-# Paletta（パレッタ） v0.5.2 β
+# Paletta（パレッタ） v0.6.0 β
 
 **数学の学び方を、自分の色に。**
 
@@ -27,7 +27,7 @@ public/                 ★ 公開用。このフォルダだけが公開され�
   data/                 ★ 内容データ。ここを編集します
     config.js           アプリ名・キャッチコピー・版・運営者・お問い合わせURL・科目・カードの種類
     navi.js             困り感、問い、分岐、結果（候補カードの組み合わせ）
-    cards.js            Small Change カード（21枚）・Small Start カード（6枚）
+    cards.js            Small Change カード（21枚）・Small Start カード（6枚）・Focus Shift カード（3枚）
     reflect.js          振り返りの問いと選択肢
     videos.js           勉強法動画8本
   images/               ロゴ（マーク・ロゴタイプ・ダークモード用ロゴタイプ・全体）
@@ -44,8 +44,29 @@ dev/                    開発用（公開されません）
     test_return.py      カード詳細から元の画面に戻る機能
     test_v04.py         v0.4 の追加分（案内ページ・お問い合わせ・名称・PWA・公開ファイル）
     test_smallstart.py  Small Start（入口・10分岐・カード6枚・記録・振り返り・書き出し/読み込み・表示）
+    test_focusshift.py  Focus Shift（カード3枚・ライブラリ4択・記録・振り返り・書き出し/読み込み・回帰・ダーク）
     fixtures/           v0.1〜v0.3 で書き出した記録ファイル（互換性テスト用）
 ```
+
+## v0.6.0 β の変更点（Focus Shift）
+
+- **Focus Shift を追加しました。** これまでの学びを、新しい課題や目標につなげるシリーズです（カード3枚）。
+  - カード：`focus-mock-exam`（模試を、次の学習につなげる）／`focus-past-paper`（過去問を、学びの道しるべにする）／`focus-familiar-ideas`（初めて見る問題を、知っていることから考える）。`type: "focus"`。
+  - 入口はライブラリのみです（ホーム画面・セルフナビは変更なし）。
+  - 本文の項目は Small Start と共通（`catch`・`when`・`tryFirst`・`easyStart`・`rethink`・`reflectQ`）。`rethink` は「見方を変えるなら」と表示します。負担の目安は表示しません。
+  - 色はティール（ライト `#0F7480`／ダーク `#6CCFD6`）、アイコンは焦点（二重の円と点）。
+  - 記録：「これを試してみる」→「どんな場面で試す？（任意）」→「決めた」。記録は `type: "focus"`、場面は `scene`。
+  - 振り返り：Small Start と同じ2問＋ひとこと。ひとことの上に、カードの「振り返りの問い」を「考えるヒント」として表示します。記録は `kind: "focus"`。「別の方法を見る」はライブラリの Focus Shift へ戻ります。
+- ライブラリの切り替えを「すべて／Small Change／Small Start／Focus Shift」の4つ（2行×2列）にしました。
+- ホームの「ライブラリ」の説明文を「Small Change・Small Start・Focus Shift の工夫の一覧です。」にしました。
+- 使い方ページに「Focus Shiftって何？」の節を追加しました（以降の節番号を繰り下げ）。
+- 利用規約・プライバシーポリシーは本文を変更していません（版の表示のみ）。制定日は 2026年10月31日のままです。
+- Small Change・Small Start の問い・推薦・カード・記録・振り返りは変更していません。
+
+### Focus Shift の内容の直し方
+
+- カード：`public/data/cards.js` の末尾（Focus Shift）。文中の `**…**` は太字になります。
+- ライブラリの見出し・記録画面の文言など：`public/data/config.js` の `focusShift`。
 
 ## v0.5.2 β の変更点
 
@@ -184,7 +205,7 @@ dev/                    開発用（公開されません）
 
 ## 公開のたびにすること
 
-- `public/sw.js` の `CACHE` の名前を変える（例：`paletta-v0.5.1`）。古いキャッシュが確実に削除され、新しい内容が表示されます。
+- `public/sw.js` の `CACHE` の名前を変える（例：`paletta-v0.6.1`）。古いキャッシュが確実に削除され、新しい内容が表示されます。
 - `public/data/config.js` の `version`・`versionLabel` と、案内ページ下部の版の表示を更新する。
 - 利用規約・プライバシーポリシーの制定日は「2026年10月31日」に設定済みです。改訂した場合は「最終改定日」を追記する。
 

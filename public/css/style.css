@@ -1,5 +1,5 @@
 /* =========================================================
-   Paletta（パレッタ） v0.5.2 β スタイル
+   Paletta（パレッタ） v0.6.0 β スタイル
 
    色の考え方
    - アプリ全体：温かみのあるニュートラル＋落ち着いたプラムのアクセント（--accent）
@@ -25,6 +25,7 @@
   --c-study: #315EA8;   --c-study-soft: #E9F1FF;
   --c-math: #287848;    --c-math-soft: #E7F4EA;
   --c-others: #A35A1C;  --c-others-soft: #FFF0E1;
+  --c-focus: #0F7480;   --c-focus-soft: #E3F3F4;   /* Focus Shift（ティール） */
 
   --radius: 14px;
   --shadow: 0 1px 2px rgba(41,43,48,.04), 0 4px 14px rgba(41,43,48,.05);
@@ -48,6 +49,7 @@
     --c-study: #8FB6F2;   --c-study-soft: #1E2733;
     --c-math: #86CFA0;    --c-math-soft: #1C2B22;
     --c-others: #EFAA6E;  --c-others-soft: #33261B;
+    --c-focus: #6CCFD6;   --c-focus-soft: #1B2E30;
 
     --shadow: none;
     color-scheme: dark;
@@ -467,3 +469,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .chips.lib-kind .chip.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .chips.lib-kind .chip { white-space: nowrap; gap: 3px; padding: 9px 2px; }
 @media (max-width: 380px) { .chips.lib-kind .chip { font-size: 12px; } .chips.lib-kind .chip .ic { width: 14px; height: 14px; } }
+
+/* ---------- v0.6：Focus Shift ---------- */
+.cat-focus { --cat: var(--c-focus); --cat-soft: var(--c-focus-soft); }
+.cat-head .headline { display: block; font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.6; margin-top: 2px; }
+.reflect-hint { margin: -2px 0 8px; font-size: 13px; color: var(--muted); line-height: 1.7; padding-left: 10px; border-left: 2px solid var(--c-focus); }
+.chip.kind-chip.cat-focus .ic { color: var(--c-focus); }
+.chips.lib-kind .chip.kind-chip.cat-focus.on { background: var(--c-focus-soft); color: var(--c-focus); }
+/* ライブラリの切り替え：4項目を2行×2列で表示（幅320pxでも文字を小さくしない） */
+.chips.lib-kind { grid-template-columns: repeat(2, 1fr); }
+.chips.lib-kind .chip { font-size: 13px; }
+.chips.lib-kind .chip + .chip { border-left: 0; }
+.chips.lib-kind .chip:nth-child(even) { border-left: 1.5px solid var(--line); }
+.chips.lib-kind .chip:nth-child(n+3) { border-top: 1.5px solid var(--line); }
+@media (max-width: 380px) { .chips.lib-kind .chip { font-size: 13px; } .chips.lib-kind .chip .ic { width: 16px; height: 16px; } }

@@ -115,7 +115,7 @@ with sync_playwright() as p:
     check("library","card -> back to library (filter kept)", "library" in pg.url and pg.locator(".card-item").count()==6)
     # ライブラリの切り替え
     pg.click("button.kind-chip[data-v=all]"); W()
-    check("library","all = 27", pg.locator(".card-item").count()==27)
+    check("library","all = 30", pg.locator(".card-item").count()==30)
     pg.click("button.kind-chip[data-v=change]"); W()
     check("library","Small Change = 21, 3-color chips kept", pg.locator(".card-item").count()==21 and pg.locator("button.chip.cat-chip").count()==3)
     pg.click("button.chip.cat-math"); W()
